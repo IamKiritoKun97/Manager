@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Info Vault</title>
+    
+    <!-- Font: JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-main: #111111;
+            --text-muted: #888888;
+            --border-color: #e5e5e5;
+            --focus-color: #000000;
+            --hover-bg: #f9f9f9;
+            --danger-color: #ff4444;
+            --font-main: 'JetBrains Mono', monospace;
+            --header-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            font-size: 13px;
+            line-height: 1.5;
+            /* Lock body height to viewport for app-like scrolling */
+            height: 100vh; 
+            overflow: hidden; 
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            height: 100%; /* Fill viewport */
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-color);
+            position: relative;
+        }
+
+        /* --- FIXED TOP SECTION --- */
+        .fixed-pane {
+            flex: 0 0 auto; /* Don't grow, don't shrink */
+            padding: 20px 16px 16px 16px;
+            background: var(--bg-color);
+            z-index: 10;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: var(--header-shadow);
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 16px;
+            font-weight: 700;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+        }
+
+        .tools {
+            display: flex;
+            gap: 15px;
+        }
+
+        .tool-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-family: var(--font-main);
+            font-size: 11px;
+            cursor: pointer;
+            text-transform: uppercase;
+            padding: 0;
+            text-decoration: underline;
+        }
+
+        /* Search */
+        .search-wrapper {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: var(--font-main);
+            font-size: 13px;
+            background: transparent;
+            appearance: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--focus-color);
+        }
+
+        /* Add Row */
+        .add-row {
+            display: flex;
+            gap: 10px;
+            /* No wrap on mobile to ensure it stays side-by-side as requested */
+        }
+
+        .input-field {
+            flex: 1; 
+            width: 100%;
+            border: 1px solid var(--border-color);
+            background: var(--hover-bg);
+            padding: 10px;
+            font-family: var(--font-main);
+            font-size: 12px;
+            border-radius: 4px;
+            color: var(--text-main);
+            appearance: none;
+        }
+
+        .input-field:focus {
+            background: #fff;
+            border-color: var(--focus-color);
+        }
+
+        .btn-add {
+            background: var(--text-main);
+            color: #fff;
+            border: none;
+            height: 38px;
+            width: 38px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: var(--font-main);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        /* --- SCROLLABLE LIST SECTION --- */
+        .scroll-pane {
+            flex: 1; /* Take remaining height */
+            overflow-y: auto; /* Scroll internally */
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            /* Smooth scrolling on iOS */
+            -webkit-overflow-scrolling: touch; 
+        }
+
+        .data-item {
+            display: grid;
+            grid-template-columns: 1fr 1fr 30px;
+            gap: 10px;
+            padding: 14px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            align-items: center;
+            background: #fff;
+            flex-shrink: 0; /* Prevent squishing */
+        }
+
+        .label-col, .value-col {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+            padding: 4px 0;
+        }
+
+        .label-col {
+            font-weight: 500;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .value-col {
+            font-weight: 700;
+            color: var(--text-main);
+            font-size: 13px;
+        }
+
+        .label-col:active, .value-col:active {
+            opacity: 0.5;
+            background-color: var(--hover-bg);
+        }
+
+        .delete-btn {
+            background: transparent;
+            border: none;
+            color: var(--border-color);
+            cursor: pointer;
+            font-family: var(--font-main);
+            font-size: 18px;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+        }
+
+        .delete-btn:hover {
+            color: var(--danger-color);
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 40px 0;
+            font-size: 12px;
+            opacity: 0.6;
+        }
+
+        /* --- Footer --- */
+        footer {
+            margin-top: auto;
+            padding-top: 30px;
+            text-align: center;
+            padding-bottom: 20px;
+        }
+
+        .btn-reset {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-family: var(--font-main);
+            font-size: 10px;
+            text-transform: uppercase;
+            cursor: pointer;
+            padding: 10px 20px;
+            border-radius: 4px;
+        }
+
+        /* --- Toast Notification --- */
+        #toast {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #111;
+            color: #fff;
+            text-align: center;
+            border-radius: 50px;
+            padding: 12px 20px;
+            position: fixed;
+            z-index: 999;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+
+        /* --- Mobile Specific Tweaks --- */
+        @media (max-width: 450px) {
+            .data-item {
+                /* Stack layout for very small screens */
+                grid-template-columns: 1fr 30px; 
+                grid-template-rows: auto auto;
+                gap: 4px;
+            }
+
+            .label-col {
+                grid-column: 1;
+                grid-row: 1;
+            }
+
+            .value-col {
+                grid-column: 1;
+                grid-row: 2;
+                font-size: 14px;
+                padding-top: 2px;
+            }
+
+            .delete-btn {
+                grid-column: 2;
+                grid-row: 1 / span 2;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- FIXED TOP SECTION -->
+        <div class="fixed-pane">
+            <header>
+                <h1>My Vault</h1>
+                <div class="tools">
+                    <input type="file" id="fileInput" accept=".json" style="display: none;">
+                    <button class="tool-btn" id="importBtn">Import</button>
+                    <button class="tool-btn" id="exportBtn">Export</button>
+                </div>
+            </header>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="Search...">
+            </div>
+
+            <div class="add-row">
+                <input type="text" id="newLabel" class="input-field" placeholder="Label">
+                <input type="text" id="newValue" class="input-field" placeholder="Value">
+                <button id="addBtn" class="btn-add">+</button>
+            </div>
+        </div>
+        <!-- END FIXED TOP -->
+
+        <!-- SCROLLABLE LIST SECTION -->
+        <div class="scroll-pane">
+            <div id="dataList" style="display: flex; flex-direction: column; gap: 10px;">
+                <!-- List Items Injected Here -->
+            </div>
+
+            <footer>
+                <button id="resetBtn" class="btn-reset">Delete All Data</button>
+            </footer>
+        </div>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast">Copied</div>
+
+    <script>
+        const STORAGE_KEY = 'vault_data_v3';
+        let items = [];
+
+        // DOM Elements
+        const listEl = document.getElementById('dataList');
+        const labelInput = document.getElementById('newLabel');
+        const valueInput = document.getElementById('newValue');
+        const addBtn = document.getElementById('addBtn');
+        const searchInput = document.getElementById('searchInput');
+        const resetBtn = document.getElementById('resetBtn');
+        const toast = document.getElementById('toast');
+        const importBtn = document.getElementById('importBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const fileInput = document.getElementById('fileInput');
+
+        // --- Core ---
+
+        function init() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                try {
+                    items = JSON.parse(stored);
+                } catch (e) {
+                    items = [];
+                }
+            } else {
+                items = [];
+            }
+            render();
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        }
+
+        function render(filterText = '') {
+            listEl.innerHTML = '';
+            
+            if (items.length === 0) {
+                listEl.innerHTML = '<div class="empty-state">Vault is empty.<br>Add your first item above.</div>';
+                return;
+            }
+
+            const filteredItems = items.filter(item => {
+                const searchStr = filterText.toLowerCase();
+                return item.label.toLowerCase().includes(searchStr) || 
+                       item.value.toLowerCase().includes(searchStr);
+            });
+
+            if (filteredItems.length === 0) {
+                listEl.innerHTML = '<div class="empty-state">No matches found.</div>';
+                return;
+            }
+
+            filteredItems.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'data-item';
+                
+                el.innerHTML = `
+                    <div class="label-col" onclick="copyToClipboard('${item.label}')">${item.label}</div>
+                    <div class="value-col" onclick="copyToClipboard('${item.value}')">${item.value}</div>
+                    <button class="delete-btn" onclick="deleteItem(${item.id})">×</button>
+                `;
+                listEl.appendChild(el);
+            });
+        }
+
+        // --- Actions ---
+
+        function addItem() {
+            const label = labelInput.value.trim();
+            const value = valueInput.value.trim();
+
+            if (!label || !value) {
+                showToast("Fill both fields");
+                return;
+            }
+
+            const newItem = {
+                id: Date.now(),
+                label: label,
+                value: value
+            };
+
+            items.unshift(newItem);
+            saveData();
+            render(searchInput.value);
+            
+            labelInput.value = '';
+            valueInput.value = '';
+            // On mobile, keeping focus might pop keyboard continuously, 
+            // but for data entry it's usually preferred.
+            labelInput.focus();
+        }
+
+        function deleteItem(id) {
+            if(confirm('Delete this item?')) {
+                items = items.filter(i => i.id !== id);
+                saveData();
+                render(searchInput.value);
+            }
+        }
+
+        function resetAll() {
+            if(items.length === 0) return;
+            if(confirm('Warning: This will delete ALL data. Export first if needed.')) {
+                items = [];
+                saveData();
+                render();
+                showToast("All data deleted");
+            }
+        }
+
+        // --- Import / Export ---
+
+        function exportData() {
+            if (items.length === 0) {
+                showToast("Nothing to export");
+                return;
+            }
+            const dataStr = JSON.stringify(items, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `vault_backup_${new Date().toISOString().slice(0,10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("Export Downloaded");
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const json = JSON.parse(e.target.result);
+                    if (Array.isArray(json)) {
+                        if(confirm(`Found ${json.length} items. Replace current data?`)){
+                            items = json;
+                            saveData();
+                            render();
+                            showToast("Import Successful");
+                        }
+                    } else {
+                        alert("Invalid JSON file format.");
+                    }
+                } catch (err) {
+                    alert("Error parsing file.");
+                }
+                fileInput.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // --- Utilities ---
+
+        async function copyToClipboard(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast(`Copied: ${text}`);
+            } catch (err) {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand("Copy");
+                textArea.remove();
+                showToast(`Copied: ${text}`);
+            }
+        }
+
+        function showToast(message) {
+            toast.textContent = message;
+            toast.className = "show";
+            setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 2000);
+        }
+
+        // --- Listeners ---
+
+        addBtn.addEventListener('click', addItem);
+        
+        valueInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addItem();
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            render(e.target.value);
+        });
+
+        resetBtn.addEventListener('click', resetAll);
+
+        importBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        exportBtn.addEventListener('click', exportData);
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // --- Start ---
+        init();
+    </script>
+</body>
+</html>
